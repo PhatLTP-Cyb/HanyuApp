@@ -4,7 +4,7 @@ Tạo file MP3 giọng đọc tiếng Trung (Microsoft Xiaoxiao) cho trang on-ta
 Cách dùng (chạy trong thư mục HSK):
     python tools/tao-am-thanh.py
 
-- Đọc dữ liệu (VOCAB, GRAMMAR, SENT, DIALOGS) ngay trong on-tap-hsk1.html bằng Node.js.
+- Đọc dữ liệu từ frontend/src/data/hsk1.js bằng Node.js.
 - Chỉ tạo file cho câu/từ chưa có, nên khi thêm bài mới chỉ cần chạy lại.
 - Cần: Node.js, gói edge-tts (pip install edge-tts) và kết nối mạng khi tạo file.
 """
@@ -18,19 +18,18 @@ from pathlib import Path
 import edge_tts
 
 ROOT = Path(__file__).resolve().parent.parent
-HTML = ROOT / "on-tap-hsk1.html"
+DATA = ROOT / "frontend" / "src" / "data" / "hsk1.js"
 OUT = ROOT / "audio"
 VOICE = "zh-CN-XiaoxiaoNeural"
 RATE = "-5%"  # chậm hơn một chút cho người học
 
 EXTRACT_JS = r"""
 const fs = require('fs');
-const html = fs.readFileSync(process.argv[1], 'utf8');
-const start = html.indexOf('/* ================= DỮ LIỆU');
-const end = html.indexOf('/* ================= TRẠNG THÁI');
-if (start < 0 || end < 0) { console.error('Không tìm thấy phần dữ liệu'); process.exit(1); }
-const code = html.slice(start, end) + '\n;({VOCAB, GRAMMAR, SENT, DIALOGS});';
-const {VOCAB, GRAMMAR, SENT, DIALOGS} = eval(code);
+const vm = require('node:vm');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+const {VOCAB, GRAMMAR, SENT, DIALOGS} = vm.runInNewContext(
+  source + '\n;({VOCAB, GRAMMAR, SENT, DIALOGS});'
+);
 const texts = new Set();
 VOCAB.forEach(w => { texts.add(w.h); if (w.ex) texts.add(w.ex); });
 GRAMMAR.forEach(g => g.e.forEach(e => texts.add(e[0])));
@@ -42,7 +41,7 @@ process.stdout.write(JSON.stringify([...texts]));
 
 
 def extract_texts():
-    r = subprocess.run(["node", "-e", EXTRACT_JS, str(HTML)],
+    r = subprocess.run(["node", "-e", EXTRACT_JS, str(DATA)],
                        capture_output=True, text=True, encoding="utf-8")
     if r.returncode != 0:
         sys.exit("Lỗi khi đọc dữ liệu: " + r.stderr)

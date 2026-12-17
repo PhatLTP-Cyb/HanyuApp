@@ -1,0 +1,28 @@
+{
+  "name": "hanyu-app",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "start": "node --env-file-if-exists=.env --import tsx backend/src/server.ts",
+    "dev": "concurrently -k \"npm run api\" \"npm run dev -w frontend\"",
+    "api": "node --env-file-if-exists=.env --watch --import tsx backend/src/server.ts",
+    "legacy": "node backend/server.js",
+    "demo": "node tools/run-demo.mjs",
+    "build": "npm run build -w frontend",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "seed:hsk1": "node --env-file-if-exists=.env tools/import-hsk1.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite-socket": "^0.3.3",
+    "@playwright/test": "^1.66.0",
+    "concurrently": "^9",
+    "tsx": "^4",
+    "vitest": "^4"
+  }
+}
